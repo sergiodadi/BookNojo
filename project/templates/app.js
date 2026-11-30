@@ -42,6 +42,18 @@ function t(key, vars) {
   return s;
 }
 
+// Mirrors currentLang to the Rust side, so native dialogs it triggers on
+// its own (file pickers, error alerts from the native File menu) match
+// the toggle below instead of being stuck in whichever language they were
+// originally written in — only the static export (no window.__TAURI__) has
+// nothing to sync to. Fire-and-forget: a failure here only means a native
+// dialog shows in the wrong language, never a reason to block anything.
+function syncUiLangToRust() {
+  if (window.__TAURI__) {
+    window.__TAURI__.core.invoke('set_ui_lang', { lang: currentLang }).catch(() => {});
+  }
+}
+
 async function loadAllBooks() {
   if (window.__TAURI__) {
     return await window.__TAURI__.core.invoke('load_collection', { path: currentCollectionPath });
@@ -2341,6 +2353,7 @@ function setLang(lang) {
   if ((lang !== 'fr' && lang !== 'en') || lang === currentLang) return;
   currentLang = lang;
   try { localStorage.setItem('bc_lang', lang); } catch (e) { /* ignore */ }
+  syncUiLangToRust();
   applyLanguageChange();
 }
 
@@ -2370,6 +2383,7 @@ function applyLanguageChange() {
 // Tauri command — so every function above that closes over
 // allBooks/collCounts/collections only ever runs once they're populated.
 async function boot() {
+  syncUiLangToRust();
   updateFileBadge();
   updateVersionBadge();
   allBooks = await loadAllBooks();

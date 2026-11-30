@@ -20,6 +20,46 @@ const SUPPORTED_BKCP_VERSION: &str = "20.3.1";
 /// `.dmg`, not after.
 const DISPLAY_VERSION: &str = "1.0.0b10";
 
+/// Current UI language ("fr" or "en"), mirrored from the frontend's own
+/// toggle (`templates/app.js`'s `bc_lang`, default "fr") via `set_ui_lang`.
+/// Exists so native, Rust-triggered dialogs (file pickers, error alerts
+/// shown from native File-menu events) can match the app's language
+/// instead of being stuck in whatever language they were originally
+/// written in — found 26/11/2026 by Serge switching to English and still
+/// seeing the "Import impossible" dialog in French. Defaults to "fr",
+/// matching `app.js`'s own default, until the frontend's first call at
+/// boot (before any dialog could realistically fire first).
+struct UiLang(std::sync::Mutex<String>);
+
+impl Default for UiLang {
+    fn default() -> Self {
+        Self(std::sync::Mutex::new("fr".to_string()))
+    }
+}
+
+#[tauri::command]
+fn set_ui_lang(state: tauri::State<UiLang>, lang: String) {
+    if lang == "fr" || lang == "en" {
+        *state.0.lock().unwrap() = lang;
+    }
+}
+
+fn ui_lang(app: &tauri::AppHandle) -> String {
+    app.state::<UiLang>().0.lock().unwrap().clone()
+}
+
+/// Picks the French or English variant of a literal string written
+/// directly in this file, based on the current `UiLang`. Deliberately
+/// doesn't reach into the shared `book_collector_export` crate's own
+/// error messages (used by `bc_add`'s CLI too, with no language-toggle
+/// concept) — see `open_import_collection_dialog`'s pre-check for how
+/// the one shared-crate message that used to leak through (the
+/// "destination already exists" case) is now intercepted before it
+/// gets there.
+fn tr(lang: &str, fr: &str, en: &str) -> String {
+    if lang == "en" { en.to_string() } else { fr.to_string() }
+}
+
 /// Loads a collection (a `.bkcp`/`.bnj` directory, or its `Book_data` file
 /// directly) read-only and returns every book, across all sous-collections,
 /// as the same `PageBook` shape `bc_export`'s static HTML export already
@@ -108,9 +148,10 @@ fn pick_and_set_cover(app: tauri::AppHandle, path: String, book_id: i64) {
         );
         return;
     }
+    let lang = ui_lang(&app);
     app.dialog()
         .file()
-        .set_title("Choisir une image de jaquette")
+        .set_title(tr(&lang, "Choisir une image de jaquette", "Choose a cover image"))
         .add_filter("Image", &["jpg", "jpeg", "png", "gif", "bmp"])
         .pick_file(move |file| {
             let Some(file) = file else { return };
@@ -154,9 +195,10 @@ fn pick_and_set_cover(app: tauri::AppHandle, path: String, book_id: i64) {
 /// which isn't an error.
 #[tauri::command]
 fn pick_cover_for_new_book(app: tauri::AppHandle) {
+    let lang = ui_lang(&app);
     app.dialog()
         .file()
-        .set_title("Choisir une image de jaquette")
+        .set_title(tr(&lang, "Choisir une image de jaquette", "Choose a cover image"))
         .add_filter("Image", &["jpg", "jpeg", "png", "gif", "bmp"])
         .pick_file(move |file| {
             let Some(file) = file else { return };
@@ -351,11 +393,14 @@ fn bkcp_version(bkcp_dir: &Path) -> Option<String> {
 /// "Open Collection…".)
 fn open_import_dialog(app: &tauri::AppHandle) {
     let app_handle = app.clone();
+    let lang = ui_lang(app);
     app.dialog()
         .file()
-        .set_title(
+        .set_title(tr(
+            &lang,
+            "Ouvrir une collection BookNojo (.bnj) — pas encore de .bnj ? Utilisez d'abord File > Import Collection…",
             "Open a BookNojo collection (.bnj) — no .bnj yet? Use File > Import Collection… first",
-        )
+        ))
         .add_filter("BookNojo collection", &["bnj"])
         .pick_file(move |file| {
             let Some(path) = file else { return };
@@ -415,9 +460,14 @@ fn show_error_dialog(app: &tauri::AppHandle, title: &str, message: impl Into<Str
 /// étape 5 of this plan, not yet done.
 fn open_import_collection_dialog(app: &tauri::AppHandle) {
     let app_handle = app.clone();
+    let lang = ui_lang(app);
     app.dialog()
         .file()
-        .set_title("Import a Book Collector collection (.bkcp)")
+        .set_title(tr(
+            &lang,
+            "Importer une collection Book Collector (.bkcp)",
+            "Import a Book Collector collection (.bkcp)",
+        ))
         .add_filter("Book Collector collection", &["bkcp"])
         .pick_file(move |file| {
             let Some(path) = file else { return };
@@ -428,11 +478,19 @@ fn open_import_collection_dialog(app: &tauri::AppHandle) {
                 Some(version) => {
                     show_error_dialog(
                         &app_handle,
-                        "Version non prise en charge",
-                        format!(
-                            "Cette collection a été créée avec Book Collector {version}. \
-                             Seule la version {SUPPORTED_BKCP_VERSION} est prise en charge \
-                             pour l'import — import annulé."
+                        &tr(&lang, "Version non prise en charge", "Unsupported version"),
+                        tr(
+                            &lang,
+                            &format!(
+                                "Cette collection a été créée avec Book Collector {version}. \
+                                 Seule la version {SUPPORTED_BKCP_VERSION} est prise en charge \
+                                 pour l'import — import annulé."
+                            ),
+                            &format!(
+                                "This collection was created with Book Collector {version}. \
+                                 Only version {SUPPORTED_BKCP_VERSION} is supported for import \
+                                 — import cancelled."
+                            ),
                         ),
                     );
                     return;
@@ -440,9 +498,14 @@ fn open_import_collection_dialog(app: &tauri::AppHandle) {
                 None => {
                     show_error_dialog(
                         &app_handle,
-                        "Version non vérifiable",
-                        "Impossible de déterminer la version de Book Collector utilisée \
-                         pour cette collection — import annulé par précaution.",
+                        &tr(&lang, "Version non vérifiable", "Version could not be verified"),
+                        tr(
+                            &lang,
+                            "Impossible de déterminer la version de Book Collector utilisée \
+                             pour cette collection — import annulé par précaution.",
+                            "Could not determine which Book Collector version created this \
+                             collection — import cancelled as a precaution.",
+                        ),
                     );
                     return;
                 }
@@ -451,10 +514,48 @@ fn open_import_collection_dialog(app: &tauri::AppHandle) {
             let dest = match book_collector_export::default_bnj_destination(source) {
                 Ok(dest) => dest,
                 Err(e) => {
-                    show_error_dialog(&app_handle, "Import impossible", format!("{e:#}"));
+                    show_error_dialog(
+                        &app_handle,
+                        &tr(&lang, "Import impossible", "Import failed"),
+                        format!("{e:#}"),
+                    );
                     return;
                 }
             };
+
+            // Pre-checked here, same as `bc_add import`'s CLI (see that
+            // command's own doc comment) — the shared `import_collection_to`
+            // only has a French-only safety-net message for this case, with
+            // no notion of the frontend's language toggle. Checking first
+            // lets this dialog show the real bilingual explanation instead.
+            if dest.exists() {
+                show_error_dialog(
+                    &app_handle,
+                    &tr(&lang, "Import impossible", "Import failed"),
+                    tr(
+                        &lang,
+                        &format!(
+                            "{} existe déjà — l'import ne sert qu'à amorcer une nouvelle base, \
+                             une seule fois, pour ne jamais en écraser une existante. Pour \
+                             refaire un import à cet emplacement : quittez BookNojo, renommez \
+                             ou déplacez ce dossier, puis relancez File > Import Collection… \
+                             (ou, pour une collection distincte en plus de celle-ci, choisissez \
+                             un fichier source .bkcp portant un autre nom).",
+                            dest.display()
+                        ),
+                        &format!(
+                            "{} already exists — import only ever bootstraps a brand-new \
+                             database, once, never to overwrite an existing one. To re-import \
+                             at this location: quit BookNojo, rename or move this folder, then \
+                             redo File > Import Collection… (or, for a separate collection \
+                             alongside this one, pick a source .bkcp file with a different \
+                             name).",
+                            dest.display()
+                        ),
+                    ),
+                );
+                return;
+            }
 
             match book_collector_export::import_collection_to(source, &dest) {
                 Ok(outcome) => {
@@ -467,7 +568,11 @@ fn open_import_collection_dialog(app: &tauri::AppHandle) {
                     );
                 }
                 Err(e) => {
-                    show_error_dialog(&app_handle, "Import impossible", format!("{e:#}"));
+                    show_error_dialog(
+                        &app_handle,
+                        &tr(&lang, "Import impossible", "Import failed"),
+                        format!("{e:#}"),
+                    );
                 }
             }
         });
@@ -567,6 +672,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .manage(UiLang::default())
         .invoke_handler(tauri::generate_handler![
             load_collection,
             prepare_add_book,
@@ -579,7 +685,8 @@ pub fn run() {
             pick_collection,
             search_book_online,
             download_online_cover,
-            app_version
+            app_version,
+            set_ui_lang
         ])
         .setup(|app| {
             let menu = build_menu(app.handle())?;
