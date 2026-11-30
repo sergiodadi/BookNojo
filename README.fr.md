@@ -72,12 +72,6 @@ Pour compiler depuis les sources plutôt que d'utiliser le `.dmg`, voir
 Voir [`CHANGELOG.fr.md`](CHANGELOG.fr.md) — une entrée par version publiée sur
 GitHub.
 
-## À faire
-
-- Afficher les messages des alertes natives dans la bonne langue
-  (actuellement toujours en français, quelle que soit la langue
-  choisie dans l'interface).
-
 ## Licence
 
 [MIT](LICENSE).

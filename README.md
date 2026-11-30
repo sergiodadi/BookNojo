@@ -67,11 +67,6 @@ To compile from source instead of using the `.dmg`, see
 See [`CHANGELOG.md`](CHANGELOG.md) — one entry per version published on
 GitHub.
 
-## To-do
-
-- Display native alert messages in the right language (currently
-  always French, regardless of the interface language toggle).
-
 ## License
 
 [MIT](LICENSE).

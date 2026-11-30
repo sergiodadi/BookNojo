@@ -18,7 +18,7 @@ const SUPPORTED_BKCP_VERSION: &str = "20.3.1";
 /// from BookNojo's own MANUAL.md, which doesn't mention the gap. **Update
 /// this by hand at every future release**, before building that release's
 /// `.dmg`, not after.
-const DISPLAY_VERSION: &str = "1.0.0b10";
+const DISPLAY_VERSION: &str = "1.0.1";
 
 /// Current UI language ("fr" or "en"), mirrored from the frontend's own
 /// toggle (`templates/app.js`'s `bc_lang`, default "fr") via `set_ui_lang`.

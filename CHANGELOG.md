@@ -5,6 +5,12 @@
 History of **versions published on GitHub** (`sergiodadi/BookNojo`),
 one entry per tag/release.
 
+## [v1.0.1] - 2026-11-30
+
+- Native dialogs (file pickers, the "Import Collection" version/
+  destination checks) now follow the interface's EN/FR language toggle
+  instead of always showing in French.
+
 ## [v1.0.0] - 2026-11-26
 
 **First stable release** — BookNojo exits beta (previous releases were
