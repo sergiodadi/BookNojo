@@ -18,7 +18,7 @@ const SUPPORTED_BKCP_VERSION: &str = "20.3.1";
 /// from BookNojo's own MANUAL.md, which doesn't mention the gap. **Update
 /// this by hand at every future release**, before building that release's
 /// `.dmg`, not after.
-const DISPLAY_VERSION: &str = "1.0.1";
+const DISPLAY_VERSION: &str = "1.0.2";
 
 /// Current UI language ("fr" or "en"), mirrored from the frontend's own
 /// toggle (`templates/app.js`'s `bc_lang`, default "fr") via `set_ui_lang`.
@@ -58,6 +58,39 @@ fn ui_lang(app: &tauri::AppHandle) -> String {
 /// gets there.
 fn tr(lang: &str, fr: &str, en: &str) -> String {
     if lang == "en" { en.to_string() } else { fr.to_string() }
+}
+
+/// Absolute path to the bundled fictional sample collection on the
+/// developer's own machine (`cargo tauri dev`, direct `cargo build`) —
+/// see `sample_collection_path` for why production code doesn't just use
+/// this directly.
+fn dev_sample_collection_path() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../sample-collection/MyCollection.bkcp")
+}
+
+/// Path to the bundled fictional sample collection, used by the frontend
+/// on first launch, before any real collection has been opened/imported.
+/// In the real, installed app this is a Tauri resource bundled alongside
+/// the binary (declared in `tauri.conf.json`'s `bundle.resources`),
+/// resolved at runtime via `BaseDirectory::Resource` — **not** a path
+/// baked in at compile time or hardcoded to one machine, which is what
+/// this used to be (`templates/app.js`'s own `DEV_COLLECTION_PATH`,
+/// pointing at this developer's own `/Users/serge/...` tree). That bug
+/// only ever worked on the machine that built the `.dmg`: anyone else
+/// installing BookNojo from GitHub got a raw error screen on first launch
+/// instead of the sample collection (found 13/12/2026, weeks after public
+/// distribution started). Falls back to the dev-tree path when the
+/// resource isn't present (`cargo tauri dev` doesn't always copy
+/// resources).
+#[tauri::command]
+fn sample_collection_path(app: tauri::AppHandle) -> String {
+    let resolved = app
+        .path()
+        .resolve("sample-collection/MyCollection.bkcp", tauri::path::BaseDirectory::Resource)
+        .ok()
+        .filter(|p| p.exists())
+        .unwrap_or_else(dev_sample_collection_path);
+    resolved.to_string_lossy().to_string()
 }
 
 /// Loads a collection (a `.bkcp`/`.bnj` directory, or its `Book_data` file
@@ -674,6 +707,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(UiLang::default())
         .invoke_handler(tauri::generate_handler![
+            sample_collection_path,
             load_collection,
             prepare_add_book,
             commit_add_book,

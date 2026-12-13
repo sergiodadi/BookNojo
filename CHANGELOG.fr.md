@@ -5,6 +5,16 @@
 Historique des **versions publiées sur GitHub** (`sergiodadi/BookNojo`),
 une entrée par tag/release.
 
+## [v1.0.2] - 2026-12-13
+
+- Correction : la collection d'exemple affichée au premier lancement
+  (avant d'ouvrir ou d'importer votre propre collection) dépendait d'un
+  chemin qui ne fonctionnait que sur la machine où l'application avait
+  été compilée — toute autre personne l'installant voyait un écran
+  d'erreur à la place de la bibliothèque de démonstration. Elle est
+  maintenant correctement intégrée à l'application, le premier
+  lancement fonctionne donc toujours.
+
 ## [v1.0.1] - 2026-11-30
 
 - Les dialogues natifs (sélecteurs de fichier, vérifications de version/

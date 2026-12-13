@@ -8,18 +8,19 @@
 // Fallback when nothing better is known yet (first launch, nothing in
 // localStorage): a small, entirely fictional sample collection (see
 // sample-collection/, examples/generate_sample_collection.rs) — safe to
-// ship as a default. This used to point at testdata-sample/, a ~100-book
-// *extract of the developer's real collection*: harmless for local dev
-// (never committed, never packaged) but wrong as the app's shipped
-// default, since it meant a freshly installed BookNojo opened real personal
-// data on first launch (found by the user after actually installing the
-// built package, v0.49.0). The header's "Open Collection..." button picks
-// a real .bnj and overrides it from then on, remembered across relaunches
-// the same way the rest of the UI state already is (File > Import
-// Collection... is the way to bootstrap that .bnj in the first place, from
-// a real Book Collector .bkcp — see app/src-tauri/src/lib.rs).
-const DEV_COLLECTION_PATH = '/Users/serge/Developer/book_collector_export/project/sample-collection/MyCollection.bkcp';
-let currentCollectionPath = DEV_COLLECTION_PATH;
+// ship as a default. Its path is resolved on the Rust side (the
+// `sample_collection_path` Tauri command, app/src-tauri/src/lib.rs) rather
+// than hardcoded here: this used to be a plain absolute path to the
+// developer's own machine, which only ever worked there — anyone else
+// running the built .dmg hit a broken first launch instead of the sample
+// collection (found 13/12/2026, after BookNojo had already been publicly
+// distributed for weeks). See boot() below for the actual resolution.
+// The header's "Open Collection..." button picks a real .bnj and overrides
+// it from then on, remembered across relaunches the same way the rest of
+// the UI state already is (File > Import Collection... is the way to
+// bootstrap that .bnj in the first place, from a real Book Collector
+// .bkcp — see app/src-tauri/src/lib.rs).
+let currentCollectionPath = null;
 try {
   const saved = localStorage.getItem('bc_collection_path');
   if (saved) currentCollectionPath = saved;
@@ -2247,7 +2248,7 @@ function restoreState() {
 // otherwise there's no on-screen way to tell which one is loaded.
 function updateFileBadge() {
   const el = document.getElementById('fileBadge');
-  if (!el) return;
+  if (!el || !currentCollectionPath) return;
   const parts = currentCollectionPath.replace(/\/+$/, '').split('/').filter(Boolean);
   const file = parts[parts.length - 1] || currentCollectionPath;
   const dir = parts.length > 1 ? parts[parts.length - 2] : '';
@@ -2384,6 +2385,9 @@ function applyLanguageChange() {
 // allBooks/collCounts/collections only ever runs once they're populated.
 async function boot() {
   syncUiLangToRust();
+  if (window.__TAURI__ && !currentCollectionPath) {
+    currentCollectionPath = await window.__TAURI__.core.invoke('sample_collection_path');
+  }
   updateFileBadge();
   updateVersionBadge();
   allBooks = await loadAllBooks();
