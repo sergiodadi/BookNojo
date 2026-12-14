@@ -41,15 +41,24 @@ optional, not needed for everyday use: see [`CLI.md`](CLI.md).
 Download the `.dmg` from the [latest release](https://github.com/sergiodadi/BookNojo/releases/latest),
 open it, and drag BookNojo.app into Applications.
 
-> ⚠️ **"BookNojo is damaged and can't be opened"?** BookNojo isn't signed
-> with an Apple Developer certificate, so macOS Gatekeeper quarantines it
-> and shows this misleading message — the app isn't actually damaged.
-> Fix it by running this once in Terminal, then open the app normally:
+> ⚠️ **"BookNojo is damaged and can't be opened" (or it won't open at
+> all)?** BookNojo isn't signed with an Apple Developer certificate, so
+> macOS Gatekeeper blocks it — the app isn't actually damaged. Fix it
+> **once**, from an **administrator** account on the Mac (even if
+> BookNojo will actually be used from a different, standard account —
+> this fixes it for every account on that Mac, not just the one running
+> the command):
 > ```bash
-> xattr -cr /Applications/BookNojo.app
+> sudo xattr -cr /Applications/BookNojo.app
 > ```
-> If that doesn't work, right-click (or Control-click) the app and choose
-> **Open** instead of double-clicking.
+> It will ask for that admin account's password. After that, BookNojo
+> opens normally from any account on the Mac — nothing else to do, and
+> no need to repeat this after an update (only after reinstalling from a
+> fresh `.dmg`).
+>
+> Without any administrator account on the Mac, there's no reliable way
+> around this — macOS's own "Open Anyway" option in System Settings >
+> Privacy & Security doesn't appear for standard accounts either.
 
 To compile from source instead of using the `.dmg`, see
 [`BUILD.md`](BUILD.md).

@@ -45,16 +45,25 @@ scripts) — optionnels, pas nécessaires pour un usage quotidien : voir
 Télécharger le `.dmg` de la [dernière release](https://github.com/sergiodadi/BookNojo/releases/latest),
 l'ouvrir, et glisser BookNojo.app dans Applications.
 
-> ⚠️ **« BookNojo » est endommagé et ne peut pas être ouvert ?** BookNojo
-> n'est pas signé avec un certificat Apple Developer, donc Gatekeeper
-> (macOS) le met en quarantaine et affiche ce message trompeur — l'app
-> n'est pas réellement endommagée. Pour corriger, lancer une fois dans le
-> Terminal, puis ouvrir l'app normalement :
+> ⚠️ **« BookNojo » est endommagé et ne peut pas être ouvert (ou ne
+> s'ouvre pas du tout) ?** BookNojo n'est pas signé avec un certificat
+> développeur Apple, donc Gatekeeper (macOS) le bloque — l'app n'est pas
+> réellement endommagée. Corriger **une seule fois**, depuis un compte
+> **administrateur** du Mac (même si BookNojo sera utilisé depuis un
+> autre compte, standard — ça corrige le problème pour tous les comptes
+> de ce Mac, pas seulement celui qui lance la commande) :
 > ```bash
-> xattr -cr /Applications/BookNojo.app
+> sudo xattr -cr /Applications/BookNojo.app
 > ```
-> Si ça ne suffit pas, clic droit (ou Ctrl+clic) sur l'app puis **Ouvrir**
-> au lieu d'un double-clic.
+> Ça demande le mot de passe de ce compte admin. Ensuite, BookNojo
+> s'ouvre normalement depuis n'importe quel compte du Mac — rien d'autre
+> à faire, et pas besoin de recommencer après une mise à jour (seulement
+> après une réinstallation depuis un `.dmg` tout neuf).
+>
+> Sans aucun compte administrateur sur ce Mac, il n'y a pas de moyen
+> fiable de contourner ce blocage — le bouton « Ouvrir quand même » de
+> Réglages Système > Confidentialité et sécurité n'apparaît pas non plus
+> pour un compte standard.
 
 Pour compiler depuis les sources plutôt que d'utiliser le `.dmg`, voir
 [`BUILD.fr.md`](BUILD.fr.md).
